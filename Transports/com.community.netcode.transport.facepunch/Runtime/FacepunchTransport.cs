@@ -318,6 +318,8 @@ namespace Netcode.Transports.Facepunch
 
         void ISocketManager.OnDisconnected(SocketConnection connection, ConnectionInfo info)
         {
+            connection.Close();
+
             inConnections.Remove(connection.Id);
             outConnections.Remove(connection.Id);
 
@@ -353,7 +355,6 @@ namespace Netcode.Transports.Facepunch
             outConnections.Add(clientId, hostlessConnection);
 
             Debug.Log($"FacepunchTransport.ConnectHostlessPeer - SteamId:{steamId}, ClientId:{clientId}");
-
             return clientId;
         }
 
