@@ -24,6 +24,7 @@ namespace Netcode.Transports.Facepunch
         // Because in "hostless peer" games, its possible to be both client and host. "out" connections are like hosts. "in" connections are like clients.
         private Dictionary<ulong, FacepunchConnectionManager> outConnections;
         private Dictionary<ulong, Client> inConnections;
+        private List<Connection> zombieConnections;
 
         [Space]
         [Tooltip(
@@ -171,6 +172,7 @@ namespace Netcode.Transports.Facepunch
         {
             outConnections = new Dictionary<ulong, FacepunchConnectionManager>();
             inConnections = new Dictionary<ulong, Client>();
+            zombieConnections = new List<Connection>();
         }
 
         private SendType NetworkDeliveryToSendType(NetworkDelivery delivery)
@@ -205,8 +207,15 @@ namespace Netcode.Transports.Facepunch
                     client.connection.Close();
                 }
 
+
+                foreach (var conn in zombieConnections)
+                {
+                    conn.Close();
+                }
+
                 inConnections.Clear();
                 outConnections.Clear();
+                zombieConnections.Clear();
                 socketManager?.Close();
             }
             catch (Exception e)
@@ -344,6 +353,29 @@ namespace Netcode.Transports.Facepunch
         #endregion
 
         #region Hostless Peer
+
+        public ulong ReconnectClient(SteamId steamId, ulong clientId)
+        {
+            if (inConnections.TryGetValue(clientId, out var user))
+            {
+                zombieConnections.Add(user.connection);
+                inConnections.Remove(clientId);
+            }
+
+            if (outConnections.TryGetValue(clientId, out var host))
+            {
+                zombieConnections.Add(host.Connection);
+                outConnections.Remove(clientId);
+            }
+
+            var hostlessConnection = new FacepunchConnectionManager(this, steamId);
+            hostlessConnection.Connect();
+            var connection = hostlessConnection.Connection;
+            ulong newClientId = connection.Id;
+
+            outConnections.Add(newClientId, hostlessConnection);
+            return newClientId;
+        }
 
         public ulong RequestConnection(SteamId steamId)
         {
