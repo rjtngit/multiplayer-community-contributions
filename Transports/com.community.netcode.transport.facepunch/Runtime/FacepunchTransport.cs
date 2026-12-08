@@ -291,6 +291,7 @@ namespace Netcode.Transports.Facepunch
 
         void ISocketManager.OnConnecting(SocketConnection connection, ConnectionInfo info)
         {
+            /*
             foreach (var client in inConnections.Values)
             {
                 if (client.steamId == info.Identity.SteamId)
@@ -304,6 +305,7 @@ namespace Netcode.Transports.Facepunch
                     }
                 }
             }
+*/
 
             var result = connection.Accept();
 
