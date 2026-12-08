@@ -291,6 +291,20 @@ namespace Netcode.Transports.Facepunch
 
         void ISocketManager.OnConnecting(SocketConnection connection, ConnectionInfo info)
         {
+            foreach (var client in inConnections.Values)
+            {
+                if (client.steamId == info.Identity.SteamId)
+                {
+                    if (client.connection.QuickStatus().State == ConnectionState.Connecting ||
+                        client.connection.QuickStatus().State == ConnectionState.Connected)
+                    {
+                        Debug.Log("OnConnecting: Cleaning up duplicate inbound connection from SteamId:" +
+                                  info.Identity.SteamId);
+                        client.connection.Close();
+                    }
+                }
+            }
+
             var result = connection.Accept();
 
             if (LogLevel <= LogLevel.Developer)
